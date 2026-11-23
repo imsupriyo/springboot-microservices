@@ -11,8 +11,8 @@ import java.time.LocalDate;
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ErrorDetails> handleResourceNotFoundException(ResourceNotFoundException e, WebRequest webRequest) {
+    @ExceptionHandler({ResourceNotFoundException.class, EmployeeNotFoundException.class})
+    public ResponseEntity<ErrorDetails> handleNotFoundException(RuntimeException e, WebRequest webRequest) {
         ErrorDetails errorDetails = ErrorDetails.builder()
                 .timestamp(LocalDate.now())
                 .message(e.getMessage())

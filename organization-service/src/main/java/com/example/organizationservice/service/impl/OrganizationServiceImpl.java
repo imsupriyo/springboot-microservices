@@ -2,6 +2,7 @@ package com.example.organizationservice.service.impl;
 
 import com.example.organizationservice.DTO.OrganizationDTO;
 import com.example.organizationservice.entity.Organization;
+import com.example.organizationservice.exception.MissingOrganizationCodeException;
 import com.example.organizationservice.exception.OrganizationNotFoundException;
 import com.example.organizationservice.exception.ResourceNotFoundException;
 import com.example.organizationservice.repository.OrganizationRepository;
@@ -13,6 +14,7 @@ import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 @AllArgsConstructor
@@ -23,6 +25,10 @@ public class OrganizationServiceImpl implements OrganizationService {
     @CachePut(value = "organizations", key = "#result.organizationCode")
     @Override
     public OrganizationDTO saveOrganization(OrganizationDTO organizationDTO) {
+        if (!StringUtils.hasText(organizationDTO.getOrganizationCode())) {
+            throw new MissingOrganizationCodeException();
+        }
+
         Organization organization = dtoToEntity(organizationDTO);
         Organization savedOrganization = organizationRepository.save(organization);
 
@@ -46,12 +52,8 @@ public class OrganizationServiceImpl implements OrganizationService {
         Organization existingOrganization = organizationRepository.findByOrganizationCode(organizationCode)
                 .orElseThrow(() -> new OrganizationNotFoundException("Organization not found with code " + organizationCode));
 
-        modelMapper.typeMap(OrganizationDTO.class, Organization.class)
-                .addMappings(mapper -> {
-                    mapper.skip(Organization::setOrganizationCode);
-                    mapper.skip(Organization::setCreatedDate);
-                })
-                .map(organizationDTO, existingOrganization);
+        existingOrganization.setOrganizationName(organizationDTO.getOrganizationName());
+        existingOrganization.setOrganizationDescription(organizationDTO.getOrganizationDescription());
 
         return entityToDTO(organizationRepository.save(existingOrganization));
     }

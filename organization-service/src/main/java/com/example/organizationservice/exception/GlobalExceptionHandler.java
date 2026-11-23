@@ -11,13 +11,22 @@ import java.time.LocalDate;
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ErrorDetails> handleResourceNotFoundException(ResourceNotFoundException e, WebRequest webRequest) {
+    @ExceptionHandler({ResourceNotFoundException.class, OrganizationNotFoundException.class})
+    public ResponseEntity<ErrorDetails> handleNotFoundException(RuntimeException exception, WebRequest webRequest) {
+        return errorResponse(exception, webRequest, HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(MissingOrganizationCodeException.class)
+    public ResponseEntity<ErrorDetails> handleMissingOrganizationCode(MissingOrganizationCodeException exception, WebRequest webRequest) {
+        return errorResponse(exception, webRequest, HttpStatus.BAD_REQUEST);
+    }
+
+    private ResponseEntity<ErrorDetails> errorResponse(RuntimeException exception, WebRequest webRequest, HttpStatus status) {
         ErrorDetails errorDetails = ErrorDetails.builder()
                 .timestamp(LocalDate.now())
-                .message(e.getMessage())
+                .message(exception.getMessage())
                 .details(webRequest.getDescription(false))
                 .build();
-        return new ResponseEntity<>(errorDetails, HttpStatus.NOT_FOUND);
+        return new ResponseEntity<>(errorDetails, status);
     }
 }

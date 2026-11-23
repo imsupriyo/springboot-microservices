@@ -84,7 +84,13 @@ public class EmployeeServiceImpl implements EmployeeService {
         return modelMapper.map(updatedEmployee, EmployeeDTO.class);
     }
 
-    @CacheEvict(value = "employees", key = "#employeeId")
+    @Caching(
+            evict = {
+                    @CacheEvict(value = "employeeDetails", key = "#employeeId"),
+                    @CacheEvict(value = "employees", key = "#employeeId")
+
+            }
+    )
     @Transactional
     @Override
     public void deleteEmployee(Long employeeId) {
@@ -93,7 +99,14 @@ public class EmployeeServiceImpl implements EmployeeService {
         employeeRepository.deleteById(employeeId);
     }
 
-    @CachePut(value = "employees", key = "#employeeId")
+    @Caching(
+            put = {
+                    @CachePut(value = "employees", key = "#employeeId")
+            },
+            evict = {
+                    @CacheEvict(value = "employeeDetails", key = "#employeeId")
+            }
+    )
     @Transactional
     @Override
     public EmployeeDTO patchEmployee(Long employeeId, EmployeeDTO employee) {

@@ -3,6 +3,7 @@ package com.example.departmentservice.service.impl;
 import com.example.departmentservice.DTO.DepartmentDTO;
 import com.example.departmentservice.entity.Department;
 import com.example.departmentservice.exception.DepartmentNotFoundException;
+import com.example.departmentservice.exception.MissingDepartmentCodeException;
 import com.example.departmentservice.exception.ResourceNotFoundException;
 import com.example.departmentservice.repository.DepartmentRepository;
 import com.example.departmentservice.service.DepartmentService;
@@ -13,6 +14,7 @@ import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 @AllArgsConstructor
@@ -23,6 +25,10 @@ public class DepartmentServiceImpl implements DepartmentService {
     @CachePut(value = "departments", key = "#result.departmentCode")
     @Override
     public DepartmentDTO saveDepartment(DepartmentDTO departmentDTO) {
+        if (!StringUtils.hasText(departmentDTO.getDepartmentCode())) {
+            throw new MissingDepartmentCodeException();
+        }
+
         Department department = modelMapper.map(departmentDTO, Department.class);
         Department savedDepartment = departmentRepository.save(department);
 
@@ -44,10 +50,8 @@ public class DepartmentServiceImpl implements DepartmentService {
         Department existingDepartment = departmentRepository.findByDepartmentCode(departmentCode)
                 .orElseThrow(() -> new DepartmentNotFoundException("Department not found with code " + departmentCode));
 
-        modelMapper.typeMap(DepartmentDTO.class, Department.class)
-                .addMappings(mapper ->
-                        mapper.skip(Department::setDepartmentCode))
-                .map(departmentDTO, existingDepartment);
+        existingDepartment.setDepartmentName(departmentDTO.getDepartmentName());
+        existingDepartment.setDepartmentDescription(departmentDTO.getDepartmentDescription());
 
         return modelMapper.map(
                 departmentRepository.save(existingDepartment),
